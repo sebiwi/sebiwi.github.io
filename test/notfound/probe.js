@@ -16,6 +16,22 @@
     probe: function () {
       return 12.345;
     },
+    // host: example.com has one of each address and no mail server,
+    // www.example.com is an alias of it, 1.1.1.1 has a name, *.invalid and
+    // other addresses are NXDOMAIN.
+    dns: function (name, type) {
+      if (/\.invalid$/.test(name)) return { Status: 3 };
+      var records = [];
+      if (name === '1.1.1.1.in-addr.arpa') {
+        records.push({ name: name + '.', type: 12, data: 'one.one.one.one.' });
+      } else if (/in-addr\.arpa$/.test(name)) {
+        return { Status: 3 };
+      }
+      if (name === 'www.example.com') records.push({ name: 'www.example.com.', type: 5, data: 'example.com.' });
+      if (type === 'A') records.push({ name: 'example.com.', type: 1, data: '93.184.216.34' });
+      if (type === 'AAAA') records.push({ name: 'example.com.', type: 28, data: '2606:2800:21f:cb07:6820:80da:af6b:8b2c' });
+      return { Status: 0, Answer: records };
+    },
     // curl and wget: a few canned sites. slow.example answers after five
     // seconds of (virtual) time, for ctrl+c and for lines that wait.
     fetch: function (href, opts) {

@@ -3,10 +3,12 @@
 // with DNS-over-HTTPS (Cloudflare's 1.1.1.1), and each packet is one HTTPS
 // request to the host, timed from send to answer. A host that answers at
 // all, even with an error, is up; one that says nothing for two seconds
-// timed out. Only ping calls this, so only typing ping makes a request.
+// timed out. Only ping, host, curl and wget call this, so only typing one of
+// them makes a request.
 //
 // window.SEBIWI_NET, when set, answers instead (the tests set it): resolve
-// gives an address or null, probe gives milliseconds or null.
+// gives an address or null, probe gives milliseconds or null, dns gives a
+// dns-json answer.
 
 import { parseDnsAnswer, localAddress, plausibleHost } from './pinglogic.js';
 
@@ -26,6 +28,15 @@ export function resolveHost(host) {
   return fetch(DOH + '?name=' + encodeURIComponent(host) + '&type=A', { headers: { accept: 'application/dns-json' } })
     .then(function (res) { return res.ok ? res.json() : null; })
     .then(parseDnsAnswer)
+    .catch(function () { return null; });
+}
+
+// One DNS question for host: a promise of the dns-json answer for name and
+// type (A, AAAA, MX, PTR), or null when no answer came back.
+export function dnsQuery(name, type) {
+  if (stub()) return Promise.resolve(stub().dns ? stub().dns(name, type) : null);
+  return fetch(DOH + '?name=' + encodeURIComponent(name) + '&type=' + type, { headers: { accept: 'application/dns-json' } })
+    .then(function (res) { return res.ok ? res.json() : null; })
     .catch(function () { return null; });
 }
 

@@ -1,0 +1,9 @@
+host example.com
+host www.example.com
+host nope.invalid
+echo $?
+host localhost
+host 1.1.1.1
+host 10.255.255.1
+host example.com | grep IPv6
+host

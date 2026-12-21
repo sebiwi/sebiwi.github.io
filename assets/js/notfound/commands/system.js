@@ -9,8 +9,9 @@ import { inputLines } from '../fileio.js';
 import { ctx, fs, historyKept } from '../fsview.js';
 import { HISTORY_FILE, hist, saveHistory } from '../history.js';
 import { describe, endJob, findJob, jobs, markerOf, resumeJob, startJob, stopJob, stoppedJobs } from '../jobs.js';
-import { probeHost, resolveHost } from '../net/net.js';
-import { replyLine, summary, timeoutLine } from '../net/pinglogic.js';
+import { hostLines, ptrLines, reverseName } from '../net/hostlogic.js';
+import { dnsQuery, probeHost, resolveHost } from '../net/net.js';
+import { localAddress, plausibleHost, replyLine, summary, timeoutLine } from '../net/pinglogic.js';
 import { powerOff } from '../pageparts.js';
 import { SIGNAL_LIST, byName, list, matching, reap, signal, signalName, spawn } from '../proc.js';
 import { currentTty, table } from '../procs.js';
@@ -249,6 +250,46 @@ Object.assign(commands, {
       send();
     });
     return 0;
+  },
+
+  // A real DNS lookup, over the same DNS-over-HTTPS as ping: a name gets
+  // its aliases, addresses and mail servers, an IPv4 address its name.
+  // Local names (localhost, sebiwi) never leave the machine. The answer
+  // comes later, so host returns a promise and the pipeline waits for it.
+  host: function (args, io) {
+    var name = args.filter(function (a) { return a.charAt(0) !== '-'; })[0];
+    if (!name) {
+      io.out.text('Usage: host <name | IPv4 address>');
+      return 1;
+    }
+    var local = localAddress(name);
+    if (local && local !== name) {
+      io.out.text(name + ' has address ' + local);
+      return 0;
+    }
+    if (!local && !plausibleHost(name)) {
+      io.out.text('Host ' + name + ' not found: 3(NXDOMAIN)');
+      return 1;
+    }
+    if (!io.canWait) {
+      io.out.text('host: the answer would arrive after this line has finished: run host at the prompt');
+      return 2;
+    }
+    var gone = false;
+    var lookup = local
+      ? dnsQuery(reverseName(name), 'PTR').then(function (json) { return ptrLines(name, json); })
+      : Promise.all([dnsQuery(name, 'A'), dnsQuery(name, 'AAAA'), dnsQuery(name, 'MX')]).then(function (got) {
+        return hostLines(name, { A: got[0], AAAA: got[1], MX: got[2] });
+      });
+    var work = lookup.then(function (out) {
+      if (gone) return 130; // ctrl+c came first: nothing more to say
+      for (var i = 0; i < out.lines.length; i++) io.out.text(out.lines[i]);
+      return out.status;
+    });
+    work.abort = function () {
+      gone = true;
+    };
+    return work;
   },
 
   sleep: function (args, io) {

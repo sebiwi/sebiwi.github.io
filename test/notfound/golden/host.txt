@@ -1,0 +1,26 @@
+$ cd /probe-host.html
+cd: no such file or directory
+$ ls ~/
+home/  blog/  comics/  about/
+$ host example.com
+example.com has address 93.184.216.34
+example.com has IPv6 address 2606:2800:21f:cb07:6820:80da:af6b:8b2c
+$ host www.example.com
+www.example.com is an alias for example.com.
+example.com has address 93.184.216.34
+example.com has IPv6 address 2606:2800:21f:cb07:6820:80da:af6b:8b2c
+$ host nope.invalid
+Host nope.invalid not found: 3(NXDOMAIN)
+$ echo $?
+1
+$ host localhost
+localhost has address 127.0.0.1
+$ host 1.1.1.1
+1.1.1.1.in-addr.arpa domain name pointer one.one.one.one.
+$ host 10.255.255.1
+Host 1.255.255.10.in-addr.arpa. not found: 3(NXDOMAIN)
+$ host example.com | grep IPv6
+example.com has IPv6 address 2606:2800:21f:cb07:6820:80da:af6b:8b2c
+$ host
+Usage: host <name | IPv4 address>
+$  
